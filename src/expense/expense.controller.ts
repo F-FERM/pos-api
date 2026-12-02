@@ -6,6 +6,7 @@ import {
   Get,
   Param,
   ParseIntPipe,
+  Patch,
   Post,
   Query,
   Req,
@@ -14,6 +15,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ParseObjectIdPipe } from '@nestjs/mongoose';
 import { ExpenseService } from './expense.service';
 import { CreateExpenseDto } from './dto/create-expense.dto';
+import { UpdateExpenseDto } from './dto/update-expense.dto';
 import { type AuthedRequest } from '../utils/common.types';
 import { CheckPermission } from '../common/decorators/check-permission.decorator';
 import { SUB_MODULES } from '../common/constants/submodules.constants';
@@ -51,6 +53,38 @@ export class ExpenseController {
       page,
       limit,
       search,
+    );
+  }
+
+  @ApiOperation({ summary: 'Get expense by ID' })
+  @CheckPermission({ subModule: SUB_MODULES.EXPENSE, action: ACTIONS.READ })
+  @Get(':id')
+  findOne(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.expenseService.findOneExpense(
+      id,
+      req.user.userId,
+      req.user.companyId,
+      req.user.roles,
+    );
+  }
+
+  @ApiOperation({ summary: 'Update expense' })
+  @CheckPermission({ subModule: SUB_MODULES.EXPENSE, action: ACTIONS.UPDATE })
+  @Patch(':id')
+  update(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: UpdateExpenseDto,
+    @Req() req: AuthedRequest,
+  ) {
+    return this.expenseService.updateExpense(
+      id,
+      dto,
+      req.user.userId,
+      req.user.companyId,
+      req,
     );
   }
 
