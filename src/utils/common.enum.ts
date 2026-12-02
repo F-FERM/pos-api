@@ -115,6 +115,7 @@ export enum LogActions {
 
   // Expense
   CREATE_EXPENSE = 'CREATE_EXPENSE',
+  UPDATE_EXPENSE = 'UPDATE_EXPENSE',
   DELETE_EXPENSE = 'DELETE_EXPENSE',
 
   // Number Settings
