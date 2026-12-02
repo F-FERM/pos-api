@@ -13,6 +13,7 @@ import {
   ExpenseSchemaName,
 } from '../models/expense.schema';
 import { CreateExpenseDto } from './dto/create-expense.dto';
+import { UpdateExpenseDto } from './dto/update-expense.dto';
 import { LogService } from '../log/log.service';
 import { CompanyService } from '../company/company.service';
 import { UserService } from '../user/user.service';
@@ -166,6 +167,129 @@ export class ExpenseService extends GenericDatabase<Model<ExpenseDocument>> {
         throw new BadRequestException(error.message);
       }
       throw new BadRequestException('Error fetching expenses');
+    }
+  }
+
+  async findOneExpense(
+    id: string,
+    userId: string,
+    companyId: string,
+    roles: string[],
+  ) {
+    try {
+      await this.userService.validateAuthenticatedUser(userId);
+      const isSuperAdmin = roles.includes(Role.superadmin);
+
+      const filter: Record<string, unknown> = {
+        _id: id,
+        isDeleted: false,
+      };
+
+      if (!isSuperAdmin) {
+        filter.companyId = new Types.ObjectId(companyId);
+      }
+
+      const expense = await this.expenseModel
+        .findOne(filter)
+        .populate('createdBy', 'username name');
+
+      if (!expense) {
+        throw new NotFoundException('Expense not found');
+      }
+
+      return {
+        success: true,
+        message: 'Expense fetched successfully',
+        data: expense,
+        statusCode: HttpStatus.OK,
+      };
+    } catch (error: unknown) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      if (error instanceof Error) {
+        throw new BadRequestException(error.message);
+      }
+      throw new BadRequestException('Error fetching expense');
+    }
+  }
+
+  async updateExpense(
+    id: string,
+    dto: UpdateExpenseDto,
+    userId: string,
+    companyId: string,
+    req: AuthedRequest,
+  ) {
+    try {
+      const ipAddress = await this.getClientIpAddress(req);
+      await this.userService.validateAuthenticatedUser(userId);
+
+      const expense = await this.genericFindOne({
+        _id: id,
+        companyId: new Types.ObjectId(companyId),
+        isDeleted: false,
+      });
+
+      if (!expense) {
+        throw new NotFoundException('Expense not found');
+      }
+
+      const updated = await this.genericUpdateOne(id, {
+        ...dto,
+        ...(dto.category && { category: dto.category.trim() }),
+        ...(dto.paymentMethod && { paymentMethod: dto.paymentMethod.trim() }),
+        ...(dto.description !== undefined && {
+          description: dto.description?.trim(),
+        }),
+        ...(dto.referenceNo !== undefined && {
+          referenceNo: dto.referenceNo?.trim(),
+        }),
+        ...(dto.expenseDate && { expenseDate: new Date(dto.expenseDate) }),
+      });
+
+      await this.logService.createLog({
+        companyId: new Types.ObjectId(companyId),
+        createdBy: new Types.ObjectId(userId),
+        action: LogActions.UPDATE_EXPENSE,
+        entityType: LogEntityType.EXPENSE,
+        entityId: new Types.ObjectId(id),
+        description: `Expense ${updated?.category || expense.category} updated`,
+        ipAddress,
+        path: req.url,
+        status: LogStatus.SUCCESS,
+      });
+
+      return {
+        success: true,
+        message: 'Expense updated successfully',
+        data: updated,
+        statusCode: HttpStatus.OK,
+      };
+    } catch (error: unknown) {
+      const ipAddress = await this.getClientIpAddress(req);
+      await this.logService.createLog({
+        companyId: new Types.ObjectId(companyId),
+        createdBy: new Types.ObjectId(userId),
+        action: LogActions.UPDATE_EXPENSE,
+        entityType: LogEntityType.EXPENSE,
+        entityId: new Types.ObjectId(id),
+        description: `Failed to update expense`,
+        ipAddress,
+        path: req.url,
+        status: LogStatus.FAILED,
+        additionalData: {
+          error: error instanceof Error ? error.message : 'Unknown error',
+        },
+      });
+
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      if (error instanceof Error) {
+        throw new BadRequestException(error.message);
+      }
+      throw new BadRequestException('Error updating expense');
     }
   }
 
