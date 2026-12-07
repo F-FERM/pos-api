@@ -151,8 +151,8 @@ export class SaleService extends GenericDatabase<Model<SaleDocument>> {
             await this.loyaltySettingService.getSetting(dto.companyId);
           const loyaltyConfig = loyaltySettingRes.data;
 
-          let loyaltyPointsRedeemed = 0;
-          let loyaltyDiscountAmount = 0;
+          let loyaltyPointsRedeemed:number = 0;
+          let loyaltyDiscountAmount:number = 0;
 
           if (dto.redeemLoyaltyPoints && dto.redeemLoyaltyPoints > 0) {
             if (!dto.customerId) {
