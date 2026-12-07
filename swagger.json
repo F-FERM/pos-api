@@ -3299,6 +3299,60 @@
       }
     },
     "/api/expense/{id}": {
+      "get": {
+        "operationId": "ExpenseController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get expense by ID",
+        "tags": [
+          "Expense"
+        ]
+      },
+      "patch": {
+        "operationId": "ExpenseController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateExpenseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Update expense",
+        "tags": [
+          "Expense"
+        ]
+      },
       "delete": {
         "operationId": "ExpenseController_remove",
         "parameters": [
@@ -6309,6 +6363,30 @@
           "category",
           "amount"
         ]
+      },
+      "UpdateExpenseDto": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "default": "CASH"
+          },
+          "description": {
+            "type": "string"
+          },
+          "referenceNo": {
+            "type": "string"
+          },
+          "expenseDate": {
+            "type": "string"
+          }
+        }
       },
       "CreatePurchaseItemDto": {
         "type": "object",
