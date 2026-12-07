@@ -106,7 +106,7 @@ export class AuthService {
 
   async requestStoreRegistration(dto: RegisterStoreRequestDto) {
     try {
-      const email = dto.ownerEmail.trim().toLowerCase();
+      const email: string = dto.ownerEmail.trim().toLowerCase();
 
       const existingUser = await this.userModel.findOne({
         $or: [
@@ -124,8 +124,10 @@ export class AuthService {
       }
 
       // Generate 6-digit OTP code
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+      const otp: string = Math.floor(
+        100000 + Math.random() * 900000,
+      ).toString();
+      const expiresAt: Date = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
       await this.emailOtpModel.deleteMany({ email });
 
@@ -204,10 +206,12 @@ export class AuthService {
         );
       }
 
-      const rawCode =
-        storeDto.companyName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6).toUpperCase() ||
-        'STORE';
-      const cleanCode = rawCode + Math.floor(100 + Math.random() * 900);
+      const rawCode: string =
+        storeDto.companyName
+          .replace(/[^a-zA-Z0-9]/g, '')
+          .slice(0, 6)
+          .toUpperCase() || 'STORE';
+      const cleanCode: string = rawCode + Math.floor(100 + Math.random() * 900);
 
       const rawSlug =
         storeDto.companyName
@@ -216,20 +220,20 @@ export class AuthService {
           .replace(/^-+|-+$/g, '') || 'store';
       const cleanSlug = `${rawSlug}-${Date.now().toString().slice(-4)}`;
 
-      const licenseKey = `LIC-${cleanCode}-${Math.floor(10000 + Math.random() * 90000)}`;
-      const hashedPassword = await bcrypt.hash(storeDto.password, 10);
+      const licenseKey: string = `LIC-${cleanCode}-${Math.floor(10000 + Math.random() * 90000)}`;
+      const hashedPassword: string = await bcrypt.hash(storeDto.password, 10);
 
-      const isTrial = true;
-      const trialDays = 14;
-      const trialExpiresAt = new Date(
+      const isTrial: boolean = true;
+      const trialDays: number = 14;
+      const trialExpiresAt: Date = new Date(
         Date.now() + trialDays * 24 * 60 * 60 * 1000,
       );
 
-      const maxCounters = 2;
-      const maxUsers = 5;
-      const expiresAt = trialExpiresAt;
+      const maxCounters: number = 2;
+      const maxUsers: number = 5;
+      const expiresAt: Date = trialExpiresAt;
 
-      const tempOwnerId = new Types.ObjectId();
+      const tempOwnerId: Types.ObjectId = new Types.ObjectId();
 
       let createdCompany: CompanyDocument | null = null;
       let ownerPrivilege: PrivilegesDocument | null = null;
@@ -326,13 +330,19 @@ export class AuthService {
         });
       } catch (creationErr) {
         if (createdOwner) {
-          await this.userModel.deleteOne({ _id: createdOwner._id }).catch(() => null);
+          await this.userModel
+            .deleteOne({ _id: createdOwner._id })
+            .catch(() => null);
         }
         if (ownerPrivilege) {
-          await this.privilegeModel.deleteOne({ _id: ownerPrivilege._id }).catch(() => null);
+          await this.privilegeModel
+            .deleteOne({ _id: ownerPrivilege._id })
+            .catch(() => null);
         }
         if (createdCompany) {
-          await this.companyModel.deleteOne({ _id: createdCompany._id }).catch(() => null);
+          await this.companyModel
+            .deleteOne({ _id: createdCompany._id })
+            .catch(() => null);
         }
         throw creationErr;
       }
@@ -505,7 +515,8 @@ export class AuthService {
       const isTrial =
         storeLicense?.isTrial ??
         company.subscription?.status === CompanySubscriptionStatus.TRIAL;
-      const expiresAt = storeLicense?.expiresAt || company.subscription?.endDate;
+      const expiresAt =
+        storeLicense?.expiresAt || company.subscription?.endDate;
 
       await this.emailService.sendLicenseIssuedEmail(
         email,
@@ -536,15 +547,14 @@ export class AuthService {
 
   async login(user: any, req?: AuthedRequest) {
     try {
-      let _user = (await this.userService.genericFindOneWithPopulate(
-        { _id: user._id },
-        [
+      let _user = (await this.userService
+        .genericFindOneWithPopulate({ _id: user._id }, [
           {
             path: UserModelConstants.privilegeId!,
             select: 'roles modules subModulePermissions',
           },
-        ],
-      ).catch(() => null)) as unknown as UserDocument;
+        ])
+        .catch(() => null)) as unknown as UserDocument;
 
       // If user is not found in Local DB (e.g. Global Cloud Superadmin), resolve from Cloud DB
       if (!_user && this.userService.getUserModelCloud()) {
